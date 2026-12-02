@@ -27,7 +27,6 @@ Small ML workshop repo: all logic lives in Jupyter notebooks under `apprentissag
 Etat actuel du projet
 
 
--le dossier partie 3 contient la configuration de python et l'integration de pybind11
--le fichier "pybind_modulke.cpp" envoie els classe du TP c++ 'a python
--le fichier test 'test_pybibing.py' test l integration des deux langages de lprogrammation, 
--compilation de test est foncitonelle
+
+
+Dans linterface custom tkinter, il y au cote gauche de la fenetre, le sbouton ajout/supression/rechercher et afficher tou les livre a pr/sent. L ebouton recher est suivi par deux optiions qui apparaissent: par auteur ou par titre. une fenetre souvre selon le choix d'option, ou l'on peut entrer du text dans un textbox. 
