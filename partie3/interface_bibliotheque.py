@@ -1,7 +1,10 @@
 """Interface graphique du gestionnaire de bibliothèque."""
 
+import math
+import tkinter as tk
 from datetime import datetime
 from pathlib import Path
+from tkinter import font as tkfont
 
 import customtkinter as ctk
 
@@ -13,6 +16,8 @@ except ImportError:  # le module C++ n'est pas encore compilé
 # Style commun aux boutons d'action : fond vert, écriture blanche.
 VERT = "#2E8B57"
 VERT_SURVOL = "#246B43"
+ROUGE = "#C0392B"
+ROUGE_SURVOL = "#962D21"
 BLANC = "#FFFFFF"
 
 # Style de la liste des livres : rectangles de couleurs différentes,
@@ -29,6 +34,11 @@ COULEURS_LIVRES = (
 )
 POLICE_LIVRES = ("Times New Roman", 16)
 POLICE_JOURNAL = ("Times New Roman", 13)
+
+# Diagramme des statistiques : rendu proche des graphiques Chart.js.
+COULEURS_BARRES = ("#36A2EB", "#4BC0C0", "#FF6384", "#FF9F40")
+COULEUR_GRILLE = "#E5E7EB"
+COULEUR_TEXTE_GRAPHIQUE = "#6B7280"
 
 # Données du TP C++ (books.txt / users.txt).
 DONNEES = Path(__file__).resolve().parent.parent / "agent" / "data"
@@ -88,7 +98,11 @@ class Fenetre(ctk.CTk):
             "Créer une sauvegarde", self.creer_sauvegarde
         )
         self.bouton_quitter = self.creer_bouton(
-            "Quitter", self.quitter, cote="bottom"
+            "Quitter",
+            self.quitter,
+            cote="bottom",
+            couleur=ROUGE,
+            couleur_survol=ROUGE_SURVOL,
         )
 
         # Journal des actions (ajout, suppression, emprunt, retour).
@@ -114,13 +128,20 @@ class Fenetre(ctk.CTk):
             side="left", fill="both", expand=True, padx=(0, 10), pady=10
         )
 
-    def creer_bouton(self, texte, commande, cote="top"):
-        """Crée un bouton vert du panneau latéral et le place dans la pile."""
+    def creer_bouton(
+        self,
+        texte,
+        commande,
+        cote="top",
+        couleur=VERT,
+        couleur_survol=VERT_SURVOL,
+    ):
+        """Crée un bouton du panneau latéral et le place dans la pile."""
         bouton = ctk.CTkButton(
             self.panneau_gauche,
             text=texte,
-            fg_color=VERT,
-            hover_color=VERT_SURVOL,
+            fg_color=couleur,
+            hover_color=couleur_survol,
             text_color=BLANC,
             font=ctk.CTkFont(size=12),
             command=commande,
@@ -483,20 +504,196 @@ class Fenetre(ctk.CTk):
         champs["nom"].focus_set()
 
     def afficher_statistiques(self):
-        """Affiche les compteurs fournis par la classe Library du TP C++."""
+        """Affiche les compteurs de la bibliothèque dans un diagramme à bandes."""
         bibliotheque = self.preparer_affichage()
         if bibliotheque is None:
             return
 
-        self.afficher_infos(
-            "Statistiques de la bibliothèque",
-            (
-                f"Livres au total : {bibliotheque.get_total_books()}",
-                f"Livres disponibles : {bibliotheque.get_available_book_count()}",
-                f"Livres empruntés : {bibliotheque.get_checked_out_book_count()}",
-                f"Utilisateurs enregistrés : {bibliotheque.get_total_users()}",
-            ),
+        donnees = (
+            ("Livres au total", bibliotheque.get_total_books()),
+            ("Livres disponibles", bibliotheque.get_available_book_count()),
+            ("Livres empruntés", bibliotheque.get_checked_out_book_count()),
+            ("Utilisateurs", bibliotheque.get_total_users()),
         )
+
+        cadre = ctk.CTkFrame(self.zone_livres)
+        cadre.pack(fill="x", padx=20, pady=20)
+
+        ctk.CTkLabel(
+            cadre,
+            text="Statistiques de la bibliothèque",
+            font=ctk.CTkFont(size=18, weight="bold"),
+        ).pack(anchor="w", padx=15, pady=(12, 0))
+
+        ctk.CTkLabel(
+            cadre,
+            text="Diagramme à bandes",
+            text_color=COULEUR_TEXTE_GRAPHIQUE,
+        ).pack(anchor="w", padx=15)
+
+        canvas = tk.Canvas(
+            cadre,
+            height=400,
+            bg=BLANC,
+            highlightthickness=1,
+            highlightbackground=COULEUR_GRILLE,
+        )
+        canvas.pack(fill="x", padx=15, pady=(8, 15))
+        canvas.bind(
+            "<Configure>",
+            lambda _event: self.dessiner_diagramme(canvas, donnees),
+        )
+
+    def dessiner_diagramme(self, canvas, donnees):
+        """Dessine un diagramme à bandes de style Chart.js sur le canevas."""
+        canvas.delete("all")
+
+        largeur = canvas.winfo_width()
+        if largeur < 150:
+            return
+
+        hauteur = int(canvas.cget("height"))
+        marge_gauche, marge_droite = 58, 24
+        marge_haut, marge_bas = 56, 64
+        zone_largeur = largeur - marge_gauche - marge_droite
+        zone_hauteur = hauteur - marge_haut - marge_bas
+
+        maximum = max(valeur for _libelle, valeur in donnees) or 1
+        pas = self.pas_graduation(maximum)
+        sommet = pas * math.ceil(maximum / pas)
+
+        police = tkfont.Font(family="Arial", size=9)
+        police_valeur = tkfont.Font(family="Arial", size=10, weight="bold")
+
+        # Lignes de la grille et graduations de l'axe vertical.
+        for index in range(int(round(sommet / pas)) + 1):
+            valeur = pas * index
+            y = marge_haut + zone_hauteur - zone_hauteur * valeur / sommet
+            canvas.create_line(
+                marge_gauche, y, marge_gauche + zone_largeur, y,
+                fill=COULEUR_GRILLE,
+            )
+            canvas.create_text(
+                marge_gauche - 10,
+                y,
+                text=f"{valeur:g}",
+                anchor="e",
+                fill=COULEUR_TEXTE_GRAPHIQUE,
+                font=police,
+            )
+
+        canvas.create_line(
+            marge_gauche, marge_haut,
+            marge_gauche, marge_haut + zone_hauteur,
+            fill="#D1D5DB",
+        )
+
+        # Bandes colorées, une par statistique.
+        emplacement = zone_largeur / len(donnees)
+        largeur_barre = emplacement * 0.55
+        for index, (libelle, valeur) in enumerate(donnees):
+            centre = marge_gauche + emplacement * (index + 0.5)
+            x0 = centre - largeur_barre / 2
+            x1 = centre + largeur_barre / 2
+            y0 = marge_haut + zone_hauteur - zone_hauteur * valeur / sommet
+            y1 = marge_haut + zone_hauteur
+            self.bande_arrondie(
+                canvas,
+                x0,
+                y0,
+                x1,
+                y1,
+                8,
+                COULEURS_BARRES[index % len(COULEURS_BARRES)],
+            )
+            canvas.create_text(
+                centre,
+                y0 - 8,
+                text=str(valeur),
+                anchor="s",
+                fill="#374151",
+                font=police_valeur,
+            )
+            canvas.create_text(
+                centre,
+                y1 + 12,
+                text=libelle,
+                anchor="n",
+                width=emplacement - 6,
+                justify="center",
+                fill=COULEUR_TEXTE_GRAPHIQUE,
+                font=police,
+            )
+
+        # Légende centrée en haut, comme celle de Chart.js.
+        self.dessiner_legende(
+            canvas,
+            [
+                (libelle, COULEURS_BARRES[index % len(COULEURS_BARRES)])
+                for index, (libelle, _valeur) in enumerate(donnees)
+            ],
+            largeur,
+            police,
+            marge_haut - 32,
+        )
+
+    @staticmethod
+    def bande_arrondie(canvas, x0, y0, x1, y1, rayon, couleur):
+        """Trace une bande à sommet arrondi (aspect Chart.js)."""
+        rayon = min(rayon, (x1 - x0) / 2, y1 - y0)
+        if rayon <= 0:
+            canvas.create_rectangle(x0, y0, x1, y1, fill=couleur, outline=couleur)
+            return
+
+        points = [x0, y1, x0, y0 + rayon]
+        for etape in range(1, 9):
+            angle = math.pi + (math.pi / 2) * etape / 8
+            points += [
+                x0 + rayon + rayon * math.cos(angle),
+                y0 + rayon + rayon * math.sin(angle),
+            ]
+        points += [x1 - rayon, y0]
+        for etape in range(1, 9):
+            angle = 1.5 * math.pi + (math.pi / 2) * etape / 8
+            points += [
+                x1 - rayon + rayon * math.cos(angle),
+                y0 + rayon + rayon * math.sin(angle),
+            ]
+        points += [x1, y1]
+        canvas.create_polygon(points, fill=couleur, outline=couleur)
+
+    @staticmethod
+    def dessiner_legende(canvas, entrees, largeur, police, y):
+        """Trace une légende horizontale centrée, comme celle de Chart.js."""
+        boite, espace = 10, 18
+        largeurs = [boite + 6 + police.measure(libelle) for libelle, _ in entrees]
+        total = sum(largeurs) + espace * (len(entrees) - 1)
+        x = max(12, (largeur - total) / 2)
+        for (libelle, couleur), largeur_entree in zip(entrees, largeurs):
+            canvas.create_rectangle(
+                x, y - boite / 2, x + boite, y + boite / 2,
+                fill=couleur, outline=couleur,
+            )
+            canvas.create_text(
+                x + boite + 6,
+                y,
+                text=libelle,
+                anchor="w",
+                fill=COULEUR_TEXTE_GRAPHIQUE,
+                font=police,
+            )
+            x += largeur_entree + espace
+
+    @staticmethod
+    def pas_graduation(valeur_max, graduations=5):
+        """Choisit un pas de graduation entier et lisible (1, 2, 5, 10...)."""
+        brut = valeur_max / graduations
+        magnitude = 10 ** math.floor(math.log10(brut))
+        for facteur in (1, 2, 5, 10):
+            pas = facteur * magnitude
+            if brut <= pas:
+                return max(1, int(round(pas)))
+        return max(1, int(round(10 * magnitude)))
 
     def sauvegarder_donnees(self):
         """Écrit les livres et les utilisateurs dans books.txt et users.txt."""

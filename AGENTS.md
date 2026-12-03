@@ -27,6 +27,22 @@ Small ML workshop repo: all logic lives in Jupyter notebooks under `apprentissag
 Etat actuel du projet
 
 
+INTERFACE GRAPHIQUE TKINTER
+
+Dans linterface custom tkinter, il y au cote gauche de la fenetre, le sbouton ajout/supression/rechercher et 
+afficher tou les livre a pr/sent. Le bouton rechercher est suivi par deux optiions qui apparaissent: 
+
+par auteur ou par titre. 
+
+La fenetre principale de la page change en fonctione de la fonctionalite, 
+par exemple: "ajouter un livre" la page sort des champs text pour les informations
 
 
-Dans linterface custom tkinter, il y au cote gauche de la fenetre, le sbouton ajout/supression/rechercher et afficher tou les livre a pr/sent. L ebouton recher est suivi par deux optiions qui apparaissent: par auteur ou par titre. une fenetre souvre selon le choix d'option, ou l'on peut entrer du text dans un textbox. 
+~HISTORIQUE DES CONFO
+-il y a presentement 3 session de chatlog
+
+CE QU'IL RESTE A FAIRE
+
+1.arranger certaines fonctionalite (ex:sauvegarde des donnee etc)
+2.tester les fonctionalites
+3
